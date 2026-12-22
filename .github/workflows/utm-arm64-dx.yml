@@ -19,7 +19,6 @@ jobs:
           echo "PLATFORM=vs2022-arm64" >> $GITHUB_ENV
           echo "APPLICATION_TYPE=developer" >> $GITHUB_ENV
           echo "BUNDLE_DATA=true" >> $GITHUB_ENV
-          echo "COMMUNITY_BUILD=true" >> $GITHUB_ENV
           echo "CFLAGS=-wd4244 -wd4996 -wd4267 -wd4838 -wd4311" >> $GITHUB_ENV
           echo "CXXFLAGS=-wd4244 -wd4996 -wd4267 -wd4838 -wd4311" >> $GITHUB_ENV
           df -h . || true
