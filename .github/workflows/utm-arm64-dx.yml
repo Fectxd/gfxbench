@@ -1,0 +1,51 @@
+name: UTM - Windows ARM64 DX11 (developer, offline)
+on:
+  workflow_dispatch:
+env:
+  CONFIG: Release
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Environment (vs2022-arm64, developer app, DX)
+        shell: bash
+        run: |
+          echo "WORKSPACE=$PWD" >> $GITHUB_ENV
+          echo "PRODUCT_ID=gfxbench_dx" >> $GITHUB_ENV
+          echo "PRODUCT_VERSION=5.1.5" >> $GITHUB_ENV
+          echo "MP_COMPILE=true" >> $GITHUB_ENV
+          echo "PLATFORM=vs2022-arm64" >> $GITHUB_ENV
+          echo "APPLICATION_TYPE=developer" >> $GITHUB_ENV
+          echo "BUNDLE_DATA=true" >> $GITHUB_ENV
+          echo "COMMUNITY_BUILD=true" >> $GITHUB_ENV
+          echo "CFLAGS=-wd4244 -wd4996 -wd4267 -wd4838 -wd4311" >> $GITHUB_ENV
+          echo "CXXFLAGS=-wd4244 -wd4996 -wd4267 -wd4838 -wd4311" >> $GITHUB_ENV
+          df -h . || true
+      - name: Build 3rdparty
+        shell: bash
+        run: ./scripts/build-3rdparty.sh
+      - name: Build main
+        shell: bash
+        run: ./scripts/build.sh
+      - name: Locate output
+        if: always()
+        shell: bash
+        run: |
+          find . -name "*.exe" -newer README.md -not -path "./3rdparty/*" 2>/dev/null | head -50
+          ls -la out 2>/dev/null || true
+          ls -la out/install 2>/dev/null || true
+          du -sh out/* 2>/dev/null || true
+      - name: Package
+        shell: bash
+        run: |
+          D=$(find out -maxdepth 3 -type d -name "*install*" | head -1)
+          [ -n "$D" ] || D=out
+          echo "packaging $D"
+          7z a -tzip -mx=5 gfxbench-dx11-arm64.zip "./$D/*" > /dev/null
+          ls -la gfxbench-dx11-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gfxbench-dx11-arm64
+          path: gfxbench-dx11-arm64.zip
