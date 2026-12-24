@@ -1,0 +1,86 @@
+name: iOS Metal (GFXBench Metal, unsigned IPA)
+
+on:
+  workflow_dispatch:
+
+env:
+  CONFIG: Release
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XC=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_16*.app /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          echo "Using $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos || true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Environment (ios, gfxbench_metal, gui)
+        shell: bash
+        run: |
+          echo "WORKSPACE=$PWD" >> "$GITHUB_ENV"
+          echo "PLATFORM=ios" >> "$GITHUB_ENV"
+          echo "PRODUCT_ID=gfxbench_metal" >> "$GITHUB_ENV"
+          echo "PRODUCT_NAME=GFXBench" >> "$GITHUB_ENV"
+          echo "PRODUCT_VERSION=5.0" >> "$GITHUB_ENV"
+          echo "APPLICATION_TYPE=gui" >> "$GITHUB_ENV"
+          echo "BUNDLE_DATA=false" >> "$GITHUB_ENV"
+          echo "COMMUNITY_BUILD=false" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "STORE_VERSION=false" >> "$GITHUB_ENV"
+          cmake --version || brew install cmake
+
+      - name: Build 3rdparty (ios)
+        shell: bash
+        run: ./scripts/build-3rdparty.sh
+
+      - name: Build main (ios app_ios)
+        shell: bash
+        run: ./scripts/build.sh
+
+      - name: Locate app bundle
+        shell: bash
+        run: |
+          find out/build/ios -maxdepth 4 -name "*.app" -type d || true
+          ls -la out/build/ios/app_ios 2>/dev/null || true
+          du -sh out/build/ios/app_ios/* 2>/dev/null || true
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -e
+          APP=$(find out/build/ios/app_ios -maxdepth 4 -name "app_ios.app" -type d | head -1)
+          [ -n "$APP" ] || { echo "app_ios.app not found"; exit 1; }
+          echo "APP=$APP"
+          # sanity: texture data + shaders must be inside the bundle
+          test -d "$APP/data/gfx/scene5_high/export/images_ASTC"
+          test -f "$APP/data/gfx/scene5_high/engine/images_ASTC/no_texture.pvr"
+          test -d "$APP/data/gfx/shaders_mtl"
+          ls "$APP/data/gfx/scene5_high/export/images_ASTC" | wc -l
+          du -sh "$APP/data"
+          # ad-hoc / TrollStore style signature
+          mkdir -p "$HOME/bin"
+          curl -fL --retry 3 -o "$HOME/bin/ldid" "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_$(uname -m | sed s/x86_64/x86_64/)"
+          chmod +x "$HOME/bin/ldid"
+          "$HOME/bin/ldid" -S "$APP/app_ios" || true
+          rm -rf Payload && mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry -1 GfxBench-Metal-5.0-ios.ipa Payload
+          ls -la GfxBench-Metal-5.0-ios.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gfxbench-metal-ios-ipa
+          path: GfxBench-Metal-5.0-ios.ipa
+          compression-level: 0

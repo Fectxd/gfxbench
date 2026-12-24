@@ -294,6 +294,14 @@ endif()
 message(STATUS "CODESIGN_ID = " ${CODESIGN_ID})
 set_target_properties(${PROJECT_NAME} PROPERTIES XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY ${CODESIGN_ID})
 
+# Build unsigned when no signing identity/team is configured (CI, ad-hoc/TrollStore packaging)
+if(NOT DEFINED ENV{GFXBENCH_DEVELOPMENT_TEAM} AND NOT DEFINED ENV{GFXBENCH_PROVISIONING_PROFILE_SPECIFIER})
+    set_target_properties(${PROJECT_NAME} PROPERTIES
+        XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY ""
+        XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "NO"
+        XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "NO")
+endif()
+
 # Switch off dead code stripping to preserve factory methods
 set_target_properties(${PROJECT_NAME} PROPERTIES XCODE_ATTRIBUTE_DEAD_CODE_STRIPPING "No")
 
