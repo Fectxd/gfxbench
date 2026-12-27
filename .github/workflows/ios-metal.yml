@@ -37,7 +37,7 @@ jobs:
           echo "PLATFORM=ios" >> "$GITHUB_ENV"
           echo "PRODUCT_ID=gfxbench_metal" >> "$GITHUB_ENV"
           echo "PRODUCT_NAME=GFXBench" >> "$GITHUB_ENV"
-          echo "PRODUCT_VERSION=5.0" >> "$GITHUB_ENV"
+          echo "PRODUCT_VERSION=5.0.0" >> "$GITHUB_ENV"
           echo "APPLICATION_TYPE=gui" >> "$GITHUB_ENV"
           echo "BUNDLE_DATA=false" >> "$GITHUB_ENV"
           echo "COMMUNITY_BUILD=false" >> "$GITHUB_ENV"
