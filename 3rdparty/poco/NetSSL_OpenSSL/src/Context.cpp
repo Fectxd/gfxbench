@@ -325,7 +325,13 @@ void Context::createSSLContext()
 {
 	if (SSLManager::isFIPSEnabled())
 	{
-		_pSSLContext = SSL_CTX_new(TLSv1_method());
+		_pSSLContext = SSL_CTX_new(
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
+			TLS_method()
+#else
+			TLSv1_method()
+#endif
+			);
 	}
 	else
 	{
@@ -338,10 +344,22 @@ void Context::createSSLContext()
 			_pSSLContext = SSL_CTX_new(SSLv23_server_method());
 			break;
 		case TLSV1_CLIENT_USE:
-			_pSSLContext = SSL_CTX_new(TLSv1_client_method());
+			_pSSLContext = SSL_CTX_new(
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
+			TLS_client_method()
+#else
+			TLSv1_client_method()
+#endif
+			);
 			break;
 		case TLSV1_SERVER_USE:
-			_pSSLContext = SSL_CTX_new(TLSv1_server_method());
+			_pSSLContext = SSL_CTX_new(
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
+			TLS_server_method()
+#else
+			TLSv1_server_method()
+#endif
+			);
 			break;
 		default:
 			throw Poco::InvalidArgumentException("Invalid usage");
