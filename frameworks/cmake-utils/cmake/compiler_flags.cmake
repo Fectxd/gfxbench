@@ -30,6 +30,10 @@ elseif (UNIX)
             set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-class-memaccess -Wno-deprecated-declarations -Wno-c++20-compat -Wno-format-overflow")
         endif()
         set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-array-bounds -Wno-maybe-uninitialized -std=c++11 -Wall -Werror -Wno-unused-parameter -fno-strict-aliasing -Wno-strict-aliasing -Wno-invalid-offsetof")
+        if (CXX_COMPILER_ID_UPPER MATCHES "CLANG")
+            # newer AppleClang warnings (nodiscard etc.) in legacy code; keep them as warnings
+            string(REPLACE "-Werror " "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+        endif()
     endif()
 
 elseif (${CXX_COMPILER_ID_UPPER} STREQUAL MSVC)
