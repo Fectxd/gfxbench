@@ -15,7 +15,7 @@ if ( (CXX_COMPILER_ID_UPPER STREQUAL CLANG) OR APPLE)
 elseif (UNIX)
     if (CXX_COMPILER_ID_UPPER MATCHES "CLANG")
         # AppleClang (iOS): -s is a link-only flag; with -Werror clang rejects it at compile time
-        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-unused-command-line-argument")
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-unused-command-line-argument -Wno-unknown-warning-option")
     else()
         set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -s")
         set(CMAKE_CXX_FLAGS_MINSIZEREL "${CMAKE_CXX_FLAGS_MINSIZEREL} -s")
