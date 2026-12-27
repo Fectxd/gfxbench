@@ -73,7 +73,11 @@ namespace
 		case RSA_PADDING_PKCS1_OAEP:
 			return RSA_PKCS1_OAEP_PADDING;
 		case RSA_PADDING_SSLV23:
+#ifdef RSA_SSLV23_PADDING
 			return RSA_SSLV23_PADDING;
+#else
+			return RSA_PKCS1_PADDING; // removed in OpenSSL 3
+#endif
 		case RSA_PADDING_NONE:
 			return RSA_NO_PADDING;
 		default:
