@@ -222,19 +222,37 @@ int RSAKeyImpl::size() const
 
 RSAKeyImpl::ByteVec RSAKeyImpl::modulus() const
 {
-	return convertToByteVec(_pRSA->n);
+	const BIGNUM *n = 0, *e = 0, *d = 0;
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
+	RSA_get0_key(_pRSA, &n, &e, &d);
+#else
+	n = _pRSA->n; e = _pRSA->e; d = _pRSA->d;
+#endif
+	return convertToByteVec(n);
 }
 
 
 RSAKeyImpl::ByteVec RSAKeyImpl::encryptionExponent() const
 {
-	return convertToByteVec(_pRSA->e);
+	const BIGNUM *n = 0, *e = 0, *d = 0;
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
+	RSA_get0_key(_pRSA, &n, &e, &d);
+#else
+	n = _pRSA->n; e = _pRSA->e; d = _pRSA->d;
+#endif
+	return convertToByteVec(e);
 }
 
 
 RSAKeyImpl::ByteVec RSAKeyImpl::decryptionExponent() const
 {
-	return convertToByteVec(_pRSA->d);
+	const BIGNUM *n = 0, *e = 0, *d = 0;
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
+	RSA_get0_key(_pRSA, &n, &e, &d);
+#else
+	n = _pRSA->n; e = _pRSA->e; d = _pRSA->d;
+#endif
+	return convertToByteVec(d);
 }
 
 
