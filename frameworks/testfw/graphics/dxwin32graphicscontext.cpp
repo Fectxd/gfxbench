@@ -5,6 +5,19 @@
  */
 #include "graphics/dxwin32graphicscontext.h"
 #include <cassert>
+#include <cstdlib>
+#include <cstdio>
+
+// UTM fork: A/B switches for the presentation path, read from the environment
+// so the default benchmark behaviour (and its scores) stays unchanged.
+//   UTM_TFW_FLIP=1     flip-model swap chain (FLIP_DISCARD, 3 buffers) instead
+//                      of the legacy blt SEQUENTIAL one used with vsync off
+//   UTM_TFW_LATENCY=n  IDXGIDevice1::SetMaximumFrameLatency(n), default 1
+static int utmEnvInt(const char *name, int def)
+{
+	const char *v = getenv(name);
+	return (v && *v) ? atoi(v) : def;
+}
 #include "dxgi1_2.h"
 
 #pragma comment(lib, "dxgi.lib")
@@ -413,6 +426,11 @@ void DxWin32GraphicsContext::createSwapChain(const HWND& hWnd)
 	swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
 	swapChainDesc.BufferCount = 2;
 	swapChainDesc.SwapEffect = vsync_ ? DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL : DXGI_SWAP_EFFECT_SEQUENTIAL; //DXGI_SWAP_EFFECT_DISCARD;
+	if (utmEnvInt("UTM_TFW_FLIP", 0))
+	{
+		swapChainDesc.BufferCount = 3;
+		swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+	}
 	swapChainDesc.Flags = 0;
 
 	// Once the desired swap chain description is configured, it must be created on the same adapter as our D3D Device
@@ -449,7 +467,14 @@ void DxWin32GraphicsContext::createSwapChain(const HWND& hWnd)
 	// Ensure that DXGI does not queue more than one frame at a time. This both reduces
 	// latency and ensures that the application will only render after each VSync, minimizing
 	// power consumption.
-	DX_THROW_IF_FAILED(dxgiDevice->SetMaximumFrameLatency(1));
+	{
+		int latency = utmEnvInt("UTM_TFW_LATENCY", 1);
+		if (latency < 1 || latency > 16)
+			latency = 1;
+		DX_THROW_IF_FAILED(dxgiDevice->SetMaximumFrameLatency(latency));
+		fprintf(stderr, "utm-tfw: swap effect %d, buffers %u, max frame latency %d\n",
+			(int)swapChainDesc.SwapEffect, swapChainDesc.BufferCount, latency);
+	}
 	dxgiDevice->Release();
 	dxgiAdapter->Release();
 	dxgiFactory->Release();
@@ -473,7 +498,7 @@ void DxWin32GraphicsContext::resize(int32_t newx, int32_t newy)
 	/*!
 	Set this value to DXGI_FORMAT_UNKNOWN to preserve the existing format of the back buffer.
 	*/
-	hr = m_swapChain->ResizeBuffers(2, newx, newy, DXGI_FORMAT_UNKNOWN, 0);
+	hr = m_swapChain->ResizeBuffers(0, newx, newy, DXGI_FORMAT_UNKNOWN, 0); // 0: keep the count (2 blt / 3 flip)
 	DX_THROW_IF_FAILED(hr);
 
 	ID3D11Texture2D* pBuffer;
